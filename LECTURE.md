@@ -34,10 +34,10 @@ docker build -t feedback-node .
 - `docker run --rm` removes the container and its anonymous volumes when it exits. A named volume survives and can be reused by mounting it with the same name.
 
 ```powershell
-docker run --rm -v /app/node_modules feedback-node          # Mount an anonymous volume.
-docker run --rm -v feedback:/app/feedback feedback-node     # Create or reuse a named volume.
-docker volume create feedback                              # Create a named volume explicitly.
-docker volume inspect feedback                             # Show the volume details.
+docker run --rm -v /app/node_modules feedback-node       # Mount an anonymous volume.
+docker run --rm -v feedback:/app/feedback feedback-node  # Create or reuse a named volume.
+docker volume create feedback                            # Create a named volume explicitly.
+docker volume inspect feedback                           # Show the volume details.
 ```
 
 ## Bind Mounts
@@ -78,3 +78,10 @@ docker run --rm -p 3000:8080 feedback-node:8080
 - `docker image prune` removes dangling images. With `-a`, it removes all images that no container references, including tagged images. Docker prompts for confirmation.
 - Docker can remove a volume once no container references it. A stopped container still holds its volume reference.
 - `docker volume prune` prompts for confirmation before deleting unused anonymous local volumes and their data. Add `-a` to include unused named local volumes.
+
+## Container Networking
+
+- In a container using bridge networking, `localhost` refers to that container. On Docker Desktop, use `host.docker.internal` to connect to a service running on the host machine.
+- Docker creates the default `bridge` network automatically. Containers on it can reach each other by internal IP address. Use `docker container inspect` to find a container's IP address for each network it joins.
+- Create a custom network with `docker network create <network-name>` before using `docker run --network <network-name> <image-id>`. Containers on the same user-defined bridge can reach each other by container name, which avoids relying on IP addresses that may change when containers are recreated.
+- This app uses `mongodb://mongodb:27017/swfavorites`. On a shared user-defined bridge, `mongodb` resolves to the MongoDB container named `mongodb`, `27017` is its container port, and `swfavorites` is the database name.

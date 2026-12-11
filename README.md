@@ -39,6 +39,7 @@ docker pull <image-name>:<tag>  # Download an image from Docker Hub to your mach
 ## Run Containers
 
 ```powershell
+docker run <image-name>                                              # Run a container from an image
 docker run -p 3000:80 <image-id>                                     # publish(-p) container port 80 on port 3000 of your machine
 docker run -d <image-id>                                             # Run in detached(-d) mode in the background
 docker run -it <image-id>                                            # Accept terminal input with interactive(-i) mode and allocate a pseudo-terminal with tty(-t)
@@ -50,6 +51,7 @@ docker run -v "<absolute-host-path>:<container-path>" <image-id>     # Use the v
 docker run -v "<absolute-host-path>:<container-path>:ro" <image-id>  # Bind mount a local directory as read-only inside the container
 docker run -e <key>=<value> <image-id>                               # Set an environment variable(-e) in the container
 docker run --env-file <env-path> <image-id>                          # Load environment variables from a file(--env-file)
+docker run --network <network-name> <image-id>                       # Connect the container to a network(--network) at startup
 ```
 
 ## List Containers
@@ -57,6 +59,12 @@ docker run --env-file <env-path> <image-id>                          # Load envi
 ```bash
 docker ps     # Running containers
 docker ps -a  # all(-a) containers, including stopped ones
+```
+
+## Inspect a Container
+
+```bash
+docker container inspect <container-name>  # Show detailed information about a container
 ```
 
 ## Stop the Container
@@ -142,4 +150,11 @@ docker volume rm <volume-name>  # Remove a volume that is not used by any contai
 ```bash
 docker volume prune     # Remove unused anonymous volumes
 docker volume prune -a  # Remove all(-a) unused volumes, including named volumes
+```
+
+## Create and List Networks
+
+```bash
+docker network create <network-name>  # Create a named network
+docker network ls                     # List Docker networks
 ```
