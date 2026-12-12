@@ -1,30 +1,34 @@
 # Docker Lecture Notes
 
-This project uses a small Node.js feedback app to practice Docker.
+These notes cover Docker concepts from the Node.js feedback and course goals examples.
 
 ## Docker CLI Help
 
 - Use `docker -h` for general help or add `-h` to a command, such as `docker ps -h`, to see its options.
 
-## Image Names and Tags
+## Images
 
 - A build without `-t` produces an untagged image. If you provide a name without a tag, Docker uses `latest`. For example, `docker build -t my-app .` creates `my-app:latest`.
 - `docker tag` adds another name or tag for the same image. The existing reference stays available.
+
+### Image Cleanup
+
+- Remove the containers that use an image before removing that image. Stopped containers count too.
+- `docker image prune` removes dangling images. With `-a`, it removes all images that no container references, including tagged images. Docker prompts for confirmation.
 
 ## Running Containers
 
 - For `<image-id>` in the command reference, use the ID of the built image or a name and tag such as `feedback-node:latest`. Use the container name from `docker ps -a` with `docker start` or `docker stop`.
 - `docker run` attaches to the container by default. Add `-d` to run it in the background. `docker start` runs detached by default. Add `-a` to attach when restarting a stopped container.
-- `-p <host-port>:<container-port>` publishes a container port on your machine. With `-p 3000:80`, open `http://localhost:3000` to reach the app listening on port 80 in the container.
 
-## Container Data
+## Container Storage
 
 - A container has a writable layer. Files written there survive a stop and restart, and disappear when the container is removed.
-- This app writes submissions to `/app/temp` before copying them to `/app/feedback`. Mount a named volume at `/app/feedback` to keep submissions across container replacements.
+- The feedback example writes submissions to `/app/temp` before copying them to `/app/feedback`. Mount a named volume at `/app/feedback` to keep submissions across container replacements.
 
-## Volumes
+### Volumes
 
-Build the image from the project root before running the examples.
+From the Node.js feedback example directory, build the image before running the storage examples.
 
 ```powershell
 docker build -t feedback-node .
@@ -40,7 +44,12 @@ docker volume create feedback                            # Create a named volume
 docker volume inspect feedback                           # Show the volume details.
 ```
 
-## Bind Mounts
+#### Volume Cleanup
+
+- Docker can remove a volume once no container references it. A stopped container still holds its volume reference.
+- `docker volume prune` prompts for confirmation before deleting unused anonymous local volumes and their data. Add `-a` to include unused named local volumes.
+
+### Bind Mounts
 
 - A bind mount makes a host path available in the container. It hides the image contents at the mount target. By default, file changes are visible from both the host and the container.
 - Use an absolute path for the host side of a bind mount. In PowerShell, `${PWD}` refers to the current directory.
@@ -53,7 +62,18 @@ docker run --rm -p 3000:80 -v "${PWD}:/app:ro" -v /app/node_modules -v feedback:
 
 - Run the example from the project root in PowerShell and open `http://localhost:3000`. The nested volumes keep `/app/temp` and `/app/feedback` writable.
 
-## Environment Variables
+## Build and Runtime Configuration
+
+### Build Arguments
+
+- `ARG DEFAULT_PORT=80` declares a build-time argument with a default. The feedback example Dockerfile passes it to `ENV PORT`, which supplies the default at runtime. `--build-arg` changes that value when building another image.
+
+```powershell
+docker build -t feedback-node:8080 --build-arg DEFAULT_PORT=8080 .
+docker run --rm -p 3000:8080 feedback-node:8080
+```
+
+### Environment Variables
 
 - `ENV PORT $DEFAULT_PORT` sets a default environment variable in the image. `$DEFAULT_PORT` references the value of `DEFAULT_PORT`. In Node.js, `process.env.PORT` supplies the port for `app.listen()`.
 - Use `-e PORT=8080` or an env file containing `PORT=8080` to override the default when starting a container. Match the right-hand side of `-p` to the port the app actually listens on.
@@ -63,25 +83,34 @@ docker run --rm -p 3000:8080 -e PORT=8080 feedback-node
 docker run --rm -p 3000:8080 --env-file .env feedback-node  # With PORT=8080 in .env.
 ```
 
-## Build Arguments
-
-- `ARG DEFAULT_PORT=80` declares a build-time argument with a default. This Dockerfile passes it to `ENV PORT`, which supplies the default at runtime. `--build-arg` changes that value when building another image.
-
-```powershell
-docker build -t feedback-node:8080 --build-arg DEFAULT_PORT=8080 .
-docker run --rm -p 3000:8080 feedback-node:8080
-```
-
-## Removing Images and Volumes
-
-- Remove the containers that use an image before removing that image. Stopped containers count too.
-- `docker image prune` removes dangling images. With `-a`, it removes all images that no container references, including tagged images. Docker prompts for confirmation.
-- Docker can remove a volume once no container references it. A stopped container still holds its volume reference.
-- `docker volume prune` prompts for confirmation before deleting unused anonymous local volumes and their data. Add `-a` to include unused named local volumes.
-
 ## Container Networking
 
 - In a container using bridge networking, `localhost` refers to that container. On Docker Desktop, use `host.docker.internal` to connect to a service running on the host machine.
 - Docker creates the default `bridge` network automatically. Containers on it can reach each other by internal IP address. Use `docker container inspect` to find a container's IP address for each network it joins.
 - Create a custom network with `docker network create <network-name>` before using `docker run --network <network-name> <image-id>`. Containers on the same user-defined bridge can reach each other by container name, which avoids relying on IP addresses that may change when containers are recreated.
-- This app uses `mongodb://mongodb:27017/swfavorites`. On a shared user-defined bridge, `mongodb` resolves to the MongoDB container named `mongodb`, `27017` is its container port, and `swfavorites` is the database name.
+- The Star Wars favorites example uses `mongodb://mongodb:27017/swfavorites`. On a shared user-defined bridge, `mongodb` resolves to the MongoDB container named `mongodb`, `27017` is its container port, and `swfavorites` is the database name.
+
+### Published Ports and Browser Access
+
+- `-p <host-port>:<container-port>` publishes a container port on your machine. With `-p 3000:80`, open `http://localhost:3000` to reach the app listening on port 80 in the container.
+
+- React code runs in the browser. For local development, the browser uses the Docker host's published port because it runs outside the Docker network where container names resolve.
+- If the backend listens on port `80` inside its container, publish it with `-p 80:80` and call `http://localhost` from a browser on the Docker host.
+
+## MongoDB Authentication
+
+- The official `mongo` image uses `MONGO_INITDB_ROOT_USERNAME` and `MONGO_INITDB_ROOT_PASSWORD` to create a root user in the `admin` database when it initializes an empty data directory. An existing database keeps its current users and passwords.
+- Replace `<password>` with your MongoDB password and use the same Docker network for both containers.
+
+```powershell
+docker network create goals-net
+docker run -d --name mongodb --network goals-net -e MONGO_INITDB_ROOT_USERNAME=bi -e 'MONGO_INITDB_ROOT_PASSWORD=<password>' mongo
+```
+
+- When the backend and `mongodb` share a user-defined bridge network, the backend can use this connection string.
+
+```text
+mongodb://bi:<password>@mongodb:27017/course-goals?authSource=admin
+```
+
+- `course-goals` is the application database. `authSource=admin` tells the driver to authenticate against `admin`, where the root user was created. If you omit `authSource` in this example, the driver tries to authenticate against `course-goals`.
