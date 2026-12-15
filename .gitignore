@@ -5,6 +5,7 @@ dist/
 build/
 
 # Environment files and secrets
+env
 .env
 .env.*
 !.env.example

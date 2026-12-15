@@ -158,3 +158,24 @@ docker volume prune -a  # Remove all(-a) unused volumes, including named volumes
 docker network create <network-name>  # Create a named network
 docker network ls                     # List Docker networks
 ```
+
+## Start Compose Services
+
+```bash
+docker compose up          # Start the project services
+docker compose up -d       # Start the services in detached(-d) mode
+docker compose up --build  # Build images(--build) before starting the services
+```
+
+## Stop Compose Services
+
+```bash
+docker compose down     # Stop and remove the project's containers and networks
+docker compose down -v  # Also remove project named volumes and attached anonymous volumes(-v)
+```
+
+## Build Compose Images
+
+```bash
+docker compose build  # Build service images without starting containers
+```

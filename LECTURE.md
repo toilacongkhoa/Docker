@@ -114,3 +114,46 @@ mongodb://bi:<password>@mongodb:27017/course-goals?authSource=admin
 ```
 
 - `course-goals` is the application database. `authSource=admin` tells the driver to authenticate against `admin`, where the root user was created. If you omit `authSource` in this example, the driver tries to authenticate against `course-goals`.
+
+## Docker Compose
+
+- Docker Compose uses a YAML file to define a multi-container application. Run `docker compose up` to start its services with their configured ports, mounts, environment variables, and networks.
+- Under `services`, each key names a service, such as `mongodb`, `backend`, or `frontend`. Compose starts one container per service by default. YAML uses indented key-value pairs and a leading `-` for each list item. The top-level `version` field is obsolete and can be omitted.
+
+### Ports, Volumes, and Networking
+
+- `ports` lists host-to-container port mappings, `volumes` lists mounts, and `environment` or `env_file` supplies environment variables. Declare each named volume referenced by a service under the top-level `volumes` key.
+
+```yaml
+services:
+  mongodb:
+    image: mongo
+    volumes:
+      - data:/data/db
+
+volumes:
+  data:
+```
+
+- Compose creates a default network for the project. On that network, the backend can connect to MongoDB using the service name `mongodb`, even though Compose generates a container name that includes the project name and a replica number. Use `networks` to define and assign custom networks.
+- Use `container_name: mongodb` under the `mongodb` service to assign a specific container name.
+
+### Building Service Images
+
+- The short form `build: ./backend` uses `./backend` as the build context and looks for `Dockerfile` there.
+- The long form sets `context` for the files available to `COPY`, `dockerfile` for the Dockerfile path relative to that context, and `args` for build-time `ARG` values, like `--build-arg`.
+
+```yaml
+build:
+  context: ./backend
+  dockerfile: Dockerfile-dev
+  args:
+    SOME_ARG: "1"
+```
+
+- This example assumes `backend/Dockerfile-dev` exists and declares `ARG SOME_ARG`.
+
+### Startup Order and Terminal Options
+
+- `depends_on` can list multiple services and starts them before the dependent service. The list form controls startup order. Use a health check with `condition: service_healthy` when the dependent service needs to wait until a dependency is healthy.
+- `stdin_open: true` keeps standard input open (`docker run -i`), and `tty: true` allocates a pseudo-terminal (`docker run -t`).
