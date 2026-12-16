@@ -21,6 +21,12 @@ These notes cover Docker concepts from the Node.js feedback and course goals exa
 - For `<image-id>` in the command reference, use the ID of the built image or a name and tag such as `feedback-node:latest`. Use the container name from `docker ps -a` with `docker start` or `docker stop`.
 - `docker run` attaches to the container by default. Add `-d` to run it in the background. `docker start` runs detached by default. Add `-a` to attach when restarting a stopped container.
 
+### Default Commands and Entrypoints
+
+- `CMD` sets the default command or supplies default arguments to an exec-form `ENTRYPOINT`. A command after the image name in `docker run` replaces `CMD`.
+- An exec-form `ENTRYPOINT` sets the executable and receives the arguments supplied at runtime. Use `--entrypoint` to override it.
+- If `npm-image` was built with `ENTRYPOINT ["npm"]`, `docker run npm-image init` runs `npm init` inside the container.
+
 ## Container Storage
 
 - A container has a writable layer. Files written there survive a stop and restart, and disappear when the container is removed.
@@ -157,3 +163,13 @@ build:
 
 - `depends_on` can list multiple services and starts them before the dependent service. The list form controls startup order. Use a health check with `condition: service_healthy` when the dependent service needs to wait until a dependency is healthy.
 - `stdin_open: true` keeps standard input open (`docker run -i`), and `tty: true` allocates a pseudo-terminal (`docker run -t`).
+
+### One-Off Service Commands
+
+- `docker compose run <service-name> [command] [args...]` creates a one-off container using the service configuration. A command supplied on the command line replaces the service's default command.
+- Compose can start dependencies as needed. Pass `--no-deps` to skip them. Use `--rm` to remove the one-off container after it exits.
+- If the Compose file defines a service named `npm` with the entrypoint `["npm"]`, the following command runs `npm init`.
+
+```bash
+docker compose run --rm npm init
+```

@@ -40,6 +40,7 @@ docker pull <image-name>:<tag>  # Download an image from Docker Hub to your mach
 
 ```powershell
 docker run <image-name>                                              # Run a container from an image
+docker run <image-name> <command>                                    # Override the image's default command
 docker run -p 3000:80 <image-id>                                     # publish(-p) container port 80 on port 3000 of your machine
 docker run -d <image-id>                                             # Run in detached(-d) mode in the background
 docker run -it <image-id>                                            # Accept terminal input with interactive(-i) mode and allocate a pseudo-terminal with tty(-t)
@@ -84,6 +85,14 @@ docker start -a <container-name>  # Start the container and attach(-a) to displa
 
 ```bash
 docker attach <container-name>  # Attach your terminal to the running container's input and output streams
+```
+
+## Run Commands in a Running Container
+
+```bash
+docker exec <container-name> <command>     # Run a command in a running container
+docker exec -i <container-name> <command>  # Keep standard input open(-i)
+docker exec -t <container-name> <command>  # Allocate a pseudo-terminal(-t)
 ```
 
 ## View Container Logs
@@ -178,4 +187,10 @@ docker compose down -v  # Also remove project named volumes and attached anonymo
 
 ```bash
 docker compose build  # Build service images without starting containers
+```
+
+## Run One-Off Compose Commands
+
+```bash
+docker compose run <service-name>                 # Run a one-off container using the service configuration
 ```
