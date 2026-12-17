@@ -68,6 +68,13 @@ docker run --rm -p 3000:80 -v "${PWD}:/app:ro" -v /app/node_modules -v feedback:
 
 - Run the example from the project root in PowerShell and open `http://localhost:3000`. The nested volumes keep `/app/temp` and `/app/feedback` writable.
 
+#### Bind Mount Consistency
+
+- `consistent` is the default consistency mode. The host and container share the same view of the mounted files.
+- `cached` treats the host's view as authoritative. Host changes may take time to appear in the container.
+- `delegated` treats the container's view as authoritative. Container changes may take time to appear on the host.
+- Support and performance depend on the platform and file-sharing implementation. In Compose short syntax, append the option to the mount, as in `./src:/var/www/html:delegated`.
+
 ## Build and Runtime Configuration
 
 ### Build Arguments
@@ -173,3 +180,8 @@ build:
 ```bash
 docker compose run --rm npm init
 ```
+
+### PHP Application Services
+
+- Nginx is a web server. In this project, `nginx/nginx.conf` defines how Nginx handles requests, including forwarding PHP requests to `php:9000`.
+- Composer manages PHP dependencies, much like npm manages Node.js dependencies. The `composer` service runs Composer commands against the application source.
